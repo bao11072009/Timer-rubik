@@ -14,15 +14,27 @@
 #arena{display:none}body.in-room #arena{display:block}body.in-room #practice,body.in-room #multiplayer,body.in-room #session{display:none}body.in-room #status{color:#bda8ff}
 .scramble-panel{flex-direction:column;justify-content:center}#cubePreview{width:240px;height:180px;max-width:100%}
 #arena .duel{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:12px}.fighter{border:1px solid #46527b;border-radius:16px;padding:16px;text-align:center;background:#202537;min-width:0;overflow-wrap:anywhere}.fighter.enemy{border-color:#704154}.fighter h3{margin:0;font-size:20px}.elo{font-size:clamp(36px,7vw,68px);font-weight:750;color:#8ab4ff;line-height:1.2}.enemy .elo{color:#ff849c}.meter{height:8px;background:#34394b;border-radius:8px;overflow:hidden;margin:10px 0}.meter i{display:block;height:100%;background:#8ab4ff;transition:width .35s}.enemy .meter i{background:#ff849c}.duelclock{font-size:clamp(23px,5vw,52px);font-variant-numeric:tabular-nums;font-weight:650}.vs{align-self:center;color:#bca9ff;font-weight:800}.arena-title{text-align:center;margin:0 0 12px}button:disabled{opacity:.45;cursor:not-allowed}#arena .timer{padding:20px 4px}#arenaResult{text-align:center;font-weight:650;color:#bca9ff;min-height:24px}
+
+#arena .duel{grid-template-columns:minmax(0,1fr) 32px minmax(0,1fr)}
+#arena .fighter svg{display:block;width:100%;max-width:300px;height:auto;margin:12px auto}
+#arena .fighter{padding:14px 8px}
+#arenaScramble{margin:12px 0 20px}
+@media(max-width:540px){#arena .duel{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:4px}#arena .fighter h3{font-size:15px}#arena .elo{font-size:34px}#arena{padding:10px}}
 </style></head><body>
 <div id="intro" aria-hidden="true"><div class="intro-brand"><div class="intro-mark">◈</div><div class="intro-name">CubeArena</div><div class="intro-line"></div></div></div><header><h1>◈ CubeArena</h1><small id="status">Practice</small></header>
 <main><section id="practice"><div class="scramble-panel"><div id="scramble" class="scramble"></div><svg id="cubePreview" viewBox="0 0 192 144" role="img" aria-label="Scrambled cube preview"></svg></div><div class="timer" id="pad"><div class="clock" id="clock">0.00</div><small id="hint">Hold space or touch, then release to start</small></div>
 <div class="row"><button id="inspect">Inspection: off</button><button id="new">New scramble</button><button id="plus">Last +2</button><button id="dnf">Last DNF</button></div></section>
 <section id="session"><h2>Session statistics</h2><div class="stats" id="stats"></div><div id="history"></div></section>
 <section id="multiplayer"><h2>Multiplayer</h2><div class="row"><input id="name" placeholder="Display name" maxlength="20" ><button class="primary" id="create">Create room</button><input id="code" placeholder="Room code" maxlength="6"><button id="join">Join</button><button id="leave">Leave</button></div><p id="roomInfo" class="muted">Not in a room</p><ul id="players"></ul><button id="next">Next round / rematch (host)</button></section>
-<section id="arena"><div class="arena-title"><h2>⚔ 1v1 Arena</h2><small id="arenaInfo"></small></div>
-<div class="scramble-panel"><div id="arenaScramble" class="scramble"></div><svg id="arenaCube" viewBox="0 0 192 144" style="width:240px;height:180px;max-width:100%" role="img" aria-label="Shared 2D cube net"></svg></div>
-<div class="duel"><div class="fighter"><small>YOU</small><h3 id="myName">You</h3><div class="elo" id="myElo">100</div><small>ELO</small><div class="meter"><i id="myBar"></i></div><div class="duelclock" id="myTime">—</div><small id="myState">Waiting</small></div><div class="vs">VS</div><div class="fighter enemy"><small>OPPONENT</small><h3 id="oppName">Waiting</h3><div class="elo" id="oppElo">100</div><small>ELO</small><div class="meter"><i id="oppBar"></i></div><div class="duelclock" id="oppTime">—</div><small id="oppState">Waiting</small></div></div>
-<div class="timer" id="arenaPad"><div class="clock" id="arenaClock">0.00</div><small id="arenaHint">Hold space or touch, then release</small></div><div id="arenaResult"></div><div class="row" style="justify-content:center"><button id="arenaNext" class="primary">Next round</button><button id="arenaLeave">Leave room</button></div></section>
+<section id="arena">
+<div class="arena-title"><h2>⚔ 1v1 Arena</h2><small id="arenaInfo"></small></div>
+<div id="arenaScramble" class="scramble"></div>
+<div class="duel">
+<div class="fighter"><small>YOU</small><h3 id="myName">You</h3><div class="elo" id="myElo">100</div><small>ELO</small><div class="meter"><i id="myBar"></i></div><svg id="myCube" viewBox="0 0 192 144" role="img" aria-label="Your 2D cube net"></svg><div class="duelclock" id="myTime">—</div><small id="myState">Waiting</small></div>
+<div class="vs">VS</div>
+<div class="fighter enemy"><small>OPPONENT</small><h3 id="oppName">Waiting</h3><div class="elo" id="oppElo">—</div><small>ELO</small><div class="meter"><i id="oppBar"></i></div><svg id="oppCube" viewBox="0 0 192 144" role="img" aria-label="Opponent 2D cube net"></svg><div class="duelclock" id="oppTime">—</div><small id="oppState">Waiting</small></div>
+</div>
+<div class="timer" id="arenaPad"><div class="clock" id="arenaClock">0.00</div><small id="arenaHint">Hold space or touch, then release</small></div>
+<div id="arenaResult"></div><div class="row" style="justify-content:center"><button id="arenaNext" class="primary">Next round</button><button id="arenaLeave">Leave room</button></div></section>
 <section><h2>QiYi Smart Timer</h2><div class="row"><button class="primary" id="btConnect">Connect QiYi</button><button id="btDisconnect">Disconnect</button></div><p class="muted" id="btStatus">Disconnected · keyboard timing active</p></section></main>
 <div id="celebrate" aria-hidden="true"></div><script src="/preview.js"></script><script src="/bt.js"></script><script src="/socket.io/socket.io.js"></script><script src="/app.js"></script></body></html>
