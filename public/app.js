@@ -88,10 +88,8 @@ $('inspect').onclick=()=>{if(state!=='idle')return;inspection=!inspection;$('ins
 $('new').onclick=()=>{if(state==='idle'&&!room)setScramble(scramble());};
 function penalty(p){if(!history.length)return;history[history.length-1].penalty=history[history.length-1].penalty===p?'':p;save();}
 $('plus').onclick=()=>penalty('+2');$('dnf').onclick=()=>penalty('DNF');
-function celebrate(won){
- const layer=$('celebrate');layer.replaceChildren();
- for(let i=0;i<32;i++){let el=document.createElement('span');el.className='particle';el.textContent=won?['🎆','✨','🎉'][i%3]:'🍅';el.style.left=(won?30+Math.random()*40:Math.random()*90)+'%';el.style.top=(won?30+Math.random()*30:-8)+'%';el.style.setProperty('--dx',(Math.random()*400-200)+'px');el.style.setProperty('--dy',(won?Math.random()*400-200:300+Math.random()*400)+'px');el.style.setProperty('--rot',(Math.random()*360)+'deg');layer.append(el);}
- setTimeout(()=>layer.replaceChildren(),1800);
+function celebrate(won,match=false){
+ window.arenaEffects.play(won,match);
 }
 function join(code){
  if(!$('name').value.trim()){alert('Enter your player name');$('name').focus();return;}
@@ -105,8 +103,8 @@ $('next').onclick=()=>socket.emit('next');
 socket.on('room',r=>{
  if(!room||room.round!==r.round||room.code!==r.code){cancelAnimationFrame(frame);state='idle';held=false;clockText('0.00');setScramble(r.scramble);}
  room=r;setScramble(r.scramble);document.body.classList.add('in-room');renderArena(r);$('roomInfo').textContent='Room '+r.code+' · Round '+r.round+(r.finished?' · Match finished':' · Share this code');
- if(r.event){let key=r.code+':'+r.event.round;if(key!==lastEvent){lastEvent=key;if(!r.event.tie)celebrate(r.event.winner===socket.id);}}
- $('next').disabled=r.host!==socket.id||r.players.length<2||r.players.some(p=>p.ms===null);
+ if(r.event){let key=r.code+':'+r.event.round;if(key!==lastEvent){lastEvent=key;if(!r.event.tie)celebrate(r.event.winner===socket.id,r.finished);}}
+ $('next').disabled=r.host!==socket.id||!r.finished;
  $('players').replaceChildren();
  for(const p of r.players.slice().sort((a,b)=>b.elo-a.elo)){
  let li=document.createElement('li');li.textContent=p.name+(p.id===socket.id?' (you)':'')+' — '+(p.ms===null?'Waiting':fmt(p.ms))+' · '+p.elo+' ELO';$('players').append(li);
@@ -140,7 +138,7 @@ function renderArena(r){
  $('myState').textContent=me.ms===null?'Ready':'Finished';
  $('oppState').textContent=!op?'Waiting':op.ms===null?'Ready':'Finished';
  $('arenaResult').textContent=r.finished?(r.winner===socket.id?'🏆 Match won!':'Match lost'):r.event?(r.event.tie?'Draw · 0 ELO':r.event.winner===socket.id?'Round won · +'+r.event.transfer+' ELO':'Round lost · −'+r.event.transfer+' ELO'):!op?'Share room code: '+r.code:me.ms!==null?'Waiting for opponent…':'Ready to race';
- $('arenaNext').disabled=r.host!==socket.id||!r.event;
+ $('arenaNext').hidden=!r.finished||r.host!==socket.id;$('arenaNext').disabled=r.host!==socket.id||!r.finished;
  $('arenaNext').textContent=r.finished?'Rematch (host)':'Next round (host)';
- $('arenaHint').textContent=!op?'Waiting for opponent':r.event?'Round complete':'Hold space or touch, then release';
+ $('arenaHint').textContent=!op?'Waiting for opponent':r.event?'Next round starts automatically…':'Hold space or touch, then release';
 }
