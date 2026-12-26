@@ -2,7 +2,8 @@
 (()=>{
  const section=document.createElement('div');section.id='voiceSection';
  section.innerHTML='<h3>Voice chat</h3><div class="row"><button id="voiceOn">Enable mic</button><button id="voiceMute" disabled>Mute mic</button><button id="voiceOff" disabled>Disconnect mic</button><button id="voiceListen">Enable opponent audio</button></div><p id="voiceStatus" role="status">Mic off</p><audio id="voiceAudio" autoplay playsinline></audio>';
- $('cameraSection').append(section);
+ $('arena').prepend(section);
+ section.style.order='0'; section.style.padding='10px'; section.style.border='1px solid #55477d'; section.style.borderRadius='12px';
  const el=id=>document.getElementById(id), status=t=>el('voiceStatus').textContent=t;
  let mic=null,peer=null,ready=false,gen=0,roomCode='',pending=[],chain=Promise.resolve(),busy=false;
  const send=data=>socket.emit('voice',data);
