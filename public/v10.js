@@ -1,9 +1,23 @@
 // Presentation layer for the lobby and broadcast arena.
-const sky=lobby.querySelector('.sky');sky.innerHTML='<canvas id="skyCanvas"></canvas>';const cv=$('skyCanvas'),ctx=cv.getContext('2d');let t0=performance.now(),particles=[],mergeStart=0;
-function skyFrame(now){requestAnimationFrame(skyFrame);if(!lobby.classList.contains('show')){particles=[];mergeStart=0;return;}let w=sky.clientWidth,h=sky.clientHeight,d=Math.min(devicePixelRatio||1,2);if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=w*d;cv.height=h*d;}ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);let t=(now-t0)/1000, merging=lobby.classList.contains('merge');if(merging&&!mergeStart)mergeStart=now;let m=merging?Math.min(1,(now-mergeStart)/1600):0;
-function star(x,y,c,angle,size){ctx.save();ctx.translate(x,y);ctx.rotate(angle);let g=ctx.createLinearGradient(-size*8,0,0,0);g.addColorStop(0,'transparent');g.addColorStop(.65,c);g.addColorStop(1,'#fff');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,-size*.55);ctx.quadraticCurveTo(-size*3,-size*.3,-size*8,0);ctx.quadraticCurveTo(-size*3,size*.3,0,size*.55);ctx.fill();ctx.shadowColor=c;ctx.shadowBlur=20;ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,0,size*.7,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-size*1.3);ctx.lineTo(size*.25,-size*.25);ctx.lineTo(size*1.3,0);ctx.lineTo(size*.25,size*.25);ctx.lineTo(0,size*1.3);ctx.lineTo(-size*.25,size*.25);ctx.lineTo(-size*1.3,0);ctx.lineTo(-size*.25,-size*.25);ctx.fill();ctx.restore();}
-let count=room?.players.length||1;for(let i=0;i<count;i++){let a=t*.85+i*Math.PI,rx=w*.29*(1-m),ry=h*.29*(1-m),x=w/2+rx*Math.cos(a),y=h/2+ry*Math.sin(a);let c=i?'#40baff':'#ff456a';let angle=Math.atan2(ry*Math.cos(a),-rx*Math.sin(a));star(x,y,c,angle,12);for(let j=0;j<3;j++)particles.push({x:x-Math.cos(angle)*Math.random()*35,y:y-Math.sin(angle)*Math.random()*35,vx:(Math.random()-.5)*1.5,vy:(Math.random()-.5)*1.5,life:1,c});}
-particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx;p.y+=p.vy;p.life-=.035;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,2,2);}ctx.globalAlpha=1;if(m>.85)star(w/2,h/2,'#c77aff',t,20+30*(m-.85)/.15);}
+const sky=lobby.querySelector('.sky');sky.innerHTML='<canvas id="skyCanvas"></canvas>';const cv=$('skyCanvas'),ctx=cv.getContext('2d');let t0=performance.now();
+function skyFrame(now){
+ requestAnimationFrame(skyFrame);if(!lobby.classList.contains('show'))return;
+ let w=sky.clientWidth,h=sky.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||!h)return;
+ if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+ let t=(now-t0)/1000,elapsed=mergeAt?(now-mergeAt)/1000:0;
+ const clamp=x=>Math.max(0,Math.min(1,x));
+ function glow(x,y,c,r){let g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.16,c);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
+ function pos(i,age){let a=age*1.5+i*Math.PI,rx=w*.31,ry=h*.27;
+ if(lobbyPhase==='merging'){let m=clamp(elapsed/1.8);let shrink=1-m*m; a+=m*5;rx*=shrink;ry*=shrink;}
+ return [w/2+rx*Math.cos(a),h/2+ry*Math.sin(a)];}
+ let n=room?.players.length||1;
+ if(lobbyPhase!=='merging'||elapsed<1.85){for(let i=0;i<n;i++){
+ let c=i?'#39bfff':'#ff426e';
+ for(let j=35;j>=0;j--){let age=t-j*.012;let [x,y]=pos(i,age);let f=1-j/36;ctx.globalAlpha=f*.75;glow(x,y,c,3+f*13);if(j%3===0){let z=Math.sin(j*31+t*8)*9;ctx.fillStyle='#fff';ctx.fillRect(x+z,y-z,2*f,2*f);}}
+ ctx.globalAlpha=1;let [x,y]=pos(i,t);glow(x,y,c,35);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-14,y);ctx.lineTo(x+14,y);ctx.moveTo(x,y-14);ctx.lineTo(x,y+14);ctx.stroke();
+ }}else{let p=clamp((elapsed-1.85)/.95);glow(w/2,h/2,'#bd66ff',35+Math.sin(p*Math.PI)*Math.max(w,h)*.55);ctx.strokeStyle='#edc9ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(w/2,h/2,10+p*h*.45,0,Math.PI*2);ctx.stroke();}
+}
 requestAnimationFrame(skyFrame);
 // Lobby canvas replaces the old CSS stars. Merge duration remains controlled by v9.
 const arena=$('arena'),duel=arena.querySelector('.duel'),proBoard=document.createElement('div');proBoard.id='proBoard';arena.prepend(proBoard);
