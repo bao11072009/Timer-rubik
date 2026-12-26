@@ -45,7 +45,7 @@ function tick(){
 function press(){
  if(window.btActive)return;
  if(held)return;held=true;
- if(room && (room.finished || room.players.length<2 || room.players.find(p=>p.id===socket.id)?.ms!==null)){held=false;return;}
+ if(room && (window.lobbyBusy || (room.mode==='pro' && room.players[room.turn]?.id!==socket.id && room.players.find(p=>p.id===socket.id)?.ms===null) || room.finished || room.players.length<2 || room.players.find(p=>p.id===socket.id)?.ms!==null)){held=false;return;}
  if(state==='running'){stop();held=false;return;}
  down=performance.now();
  if(state==='idle'||state==='inspection'){$('clock').classList.add('ready');$('arenaClock').classList.add('ready');}
@@ -94,7 +94,7 @@ function celebrate(won,match=false){
 function join(code){
  if(!$('name').value.trim()){alert('Enter your player name');$('name').focus();return;}
  if(!socket.connected){alert('Server disconnected');return;}
- socket.emit('join',{code,name:$('name').value},r=>{if(r.error)alert(r.error);});
+ socket.emit('join',{code,name:$('name').value,mode:$('mode').value,target:$('target').value},r=>{if(r.error)alert(r.error);});
 }
 $('create').onclick=()=>join('');$('join').onclick=()=>{if($('code').value.trim())join($('code').value);};
 function leaveRoom(){socket.emit('leave');room=null;document.body.classList.remove('in-room');lastEvent='';$('roomInfo').textContent='Not in a room';$('players').replaceChildren();setScramble(scramble());clockText('0.00');}
@@ -131,13 +131,13 @@ function renderArena(r){
  if(!me)return;
  $('status').textContent='1v1 Arena';$('arenaInfo').textContent='Room '+r.code+' · Round '+r.round;
  $('myName').textContent=me.name;$('oppName').textContent=op?op.name:'Waiting for player';
- $('myElo').textContent=me.elo;$('oppElo').textContent=op?op.elo:'—';
- $('myBar').style.width=me.elo/2+'%';$('oppBar').style.width=(op?op.elo/2:0)+'%';
+ $('myElo').textContent=r.mode==='pro'?me.points:me.elo;$('oppElo').textContent=op?(r.mode==='pro'?op.points:op.elo):'—';
+ $('myBar').style.width=(r.mode==='pro'?me.points/3*100:me.elo/2)+'%';$('oppBar').style.width=(op?(r.mode==='pro'?op.points/3*100:op.elo/2):0)+'%';
  $('myTime').textContent=me.ms===null?'—':fmt(me.ms);
  $('oppTime').textContent=op&&op.ms!==null&&r.event?fmt(op.ms):'—';
  $('myState').textContent=me.ms===null?'Ready':'Finished';
  $('oppState').textContent=!op?'Waiting':op.ms===null?'Ready':'Finished';
- $('arenaResult').textContent=r.finished?(r.winner===socket.id?'🏆 Match won!':'Match lost'):r.event?(r.event.tie?'Draw · 0 ELO':r.event.winner===socket.id?'Round won · +'+r.event.transfer+' ELO':'Round lost · −'+r.event.transfer+' ELO'):!op?'Share room code: '+r.code:me.ms!==null?'Waiting for opponent…':'Ready to race';
+ $('arenaResult').textContent=r.mode==='pro' ? (r.finished?'Match finished':r.event?'Set '+r.set+' · Next solve soon':'Set '+r.set+' · '+(r.players[r.turn]?.name||'')+' to start') : r.finished?(r.winner===socket.id?'🏆 Match won!':'Match lost'):r.event?(r.event.tie?'Draw · 0 ELO':r.event.winner===socket.id?(r.mode==='pro'?'Solve won':'Round won · +'+r.event.transfer+' ELO'):(r.mode==='pro'?'Solve lost':'Round lost · −'+r.event.transfer+' ELO')):!op?'Share room code: '+r.code:me.ms!==null?'Waiting for opponent…':'Ready to race';
  $('arenaNext').hidden=!r.finished||r.host!==socket.id;$('arenaNext').disabled=r.host!==socket.id||!r.finished;
  $('arenaNext').textContent=r.finished?'Rematch (host)':'Next round (host)';
  $('arenaHint').textContent=!op?'Waiting for opponent':r.event?'Next round starts automatically…':'Hold space or touch, then release';

@@ -30,12 +30,12 @@ button{transition:transform .18s,background .2s,box-shadow .2s}button:not(:disab
 @keyframes lossShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .fighter.win{animation:winGlow .8s ease}.fighter.loss{animation:lossShake .45s ease}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style></head><body>
+</style><link rel="stylesheet" href="/v9.css"></head><body>
 <div id="intro" aria-hidden="true"><div class="intro-brand"><div class="intro-mark">◈</div><div class="intro-name">CubeArena</div><div class="intro-line"></div></div></div><header><h1>◈ CubeArena</h1><small id="status">Practice</small></header>
 <main><section id="practice"><div class="scramble-panel"><div id="scramble" class="scramble"></div><svg id="cubePreview" viewBox="0 0 192 144" role="img" aria-label="Scrambled cube preview"></svg></div><div class="timer" id="pad"><div class="clock" id="clock">0.00</div><small id="hint">Hold space or touch, then release to start</small></div>
 <div class="row"><button id="inspect">Inspection: off</button><button id="new">New scramble</button><button id="plus">Last +2</button><button id="dnf">Last DNF</button></div></section>
 <section id="session"><h2>Session statistics</h2><div class="stats" id="stats"></div><div id="history"></div></section>
-<section id="multiplayer"><h2>Multiplayer</h2><div class="row"><input id="name" placeholder="Display name" maxlength="20" ><button class="primary" id="create">Create room</button><input id="code" placeholder="Room code" maxlength="6"><button id="join">Join</button><button id="leave">Leave</button></div><p id="roomInfo" class="muted">Not in a room</p><ul id="players"></ul><button id="next">Next round / rematch (host)</button></section>
+<section id="multiplayer"><h2>Multiplayer</h2><div class="row"><input id="name" placeholder="Display name" maxlength="20" ><select id="mode"><option value="solo">Solo</option><option value="pro">Professional</option></select><select id="target"><option value="3">Best of 5 sets</option><option value="5">Best of 9 sets</option></select><button class="primary" id="create">Create room</button><input id="code" placeholder="Room code" maxlength="6"><button id="join">Join</button><button id="leave">Leave</button></div><p id="roomInfo" class="muted">Not in a room</p><ul id="players"></ul><button id="next">Next round / rematch (host)</button></section>
 <section id="arena">
 <div class="arena-title"><h2>⚔ 1v1 Arena</h2><small id="arenaInfo"></small></div>
 <div id="arenaScramble" class="scramble"></div>
@@ -47,4 +47,4 @@ button{transition:transform .18s,background .2s,box-shadow .2s}button:not(:disab
 <div class="timer" id="arenaPad"><div class="clock" id="arenaClock">0.00</div><small id="arenaHint">Hold space or touch, then release</small></div>
 <div id="arenaResult"></div><div class="row" style="justify-content:center"><button id="arenaNext" class="primary">Next round</button><button id="arenaLeave">Leave room</button></div></section>
 <section><h2>QiYi Smart Timer</h2><div class="row"><button class="primary" id="btConnect">Connect QiYi</button><button id="btDisconnect">Disconnect</button></div><p class="muted" id="btStatus">Disconnected · keyboard timing active</p></section></main>
-<canvas id="celebrate" aria-hidden="true"></canvas><script src="/effects.js"></script><script src="/preview.js"></script><script src="/bt.js"></script><script src="/socket.io/socket.io.js"></script><script src="/app.js"></script></body></html>
+<canvas id="celebrate" aria-hidden="true"></canvas><script src="/effects.js"></script><script src="/preview.js"></script><script src="/bt.js"></script><script src="/socket.io/socket.io.js"></script><script src="/app.js"></script><script src="/v9.js"></script></body></html>
