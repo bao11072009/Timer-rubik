@@ -1,10 +1,24 @@
 const lobby=document.createElement('div');lobby.id='lobby';lobby.innerHTML=`<h1>STAR LOBBY</h1><div class="sky"><i id="redStar" class="star"></i><i id="blueStar" class="star off"></i><i id="purpleStar"></i></div><h2 id="lobbyText"></h2><small id="lobbyCode"></small><button id="lobbyExit">Leave room</button>`;document.body.append(lobby);
-let lobbyKey='',lobbyTimer;window.lobbyBusy=false;
-function lobbyUpdate(r){let key=r.code;if(key!==lobbyKey){clearTimeout(lobbyTimer);lobbyKey=key;lobby.classList.remove('merge');lobby.classList.add('show');window.lobbyBusy=true;}
-$('lobbyCode').textContent='Room '+r.code+' · Share this code';$('lobbyText').textContent=r.players.length<2?'Waiting for opponent…':r.players.map(p=>p.name).join(' × ');$('blueStar').classList.toggle('off',r.players.length<2);
-if(r.players.length===2&&!lobby.classList.contains('merge')&&lobby.classList.contains('show')){lobby.classList.add('merge');lobbyTimer=setTimeout(()=>{lobby.classList.remove('show','merge');window.lobbyBusy=false;},2600);}}
-function closeLobby(){clearTimeout(lobbyTimer);lobbyKey='';lobby.classList.remove('show','merge');window.lobbyBusy=false;}
-socket.on('room',lobbyUpdate);$('lobbyExit').onclick=()=>{closeLobby();leaveRoom();};$('arenaLeave').addEventListener('click',closeLobby);socket.on('disconnect',closeLobby);socket.on('room',r=>{if(r.players.length<2&&lobbyKey===r.code&&!lobby.classList.contains('show')){lobbyKey='';lobbyUpdate(r);}});
+let lobbyKey='',lobbyTimer=null,lobbyPhase='';window.lobbyBusy=false;
+function closeLobby(){clearTimeout(lobbyTimer);lobbyTimer=null;lobbyKey='';lobbyPhase='';lobby.classList.remove('show','merge');window.lobbyBusy=false;}
+function enterArena(code){if(!room||room.code!==code||room.players.length!==2)return;clearTimeout(lobbyTimer);lobbyTimer=null;lobby.classList.remove('show','merge');window.lobbyBusy=false;lobbyPhase='arena';document.body.classList.add('in-room');$('arena').scrollIntoView({block:'start',behavior:'smooth'});}
+function lobbyUpdate(r){
+ if(!r||!r.code)return;
+ if(lobbyKey!==r.code){closeLobby();lobbyKey=r.code;lobbyPhase='waiting';lobby.classList.add('show');window.lobbyBusy=true;}
+ $('lobbyCode').textContent='Room '+r.code+' · Share this code';
+ $('lobbyText').textContent=r.players.length<2?'Waiting for opponent…':r.players.map(p=>p.name).join(' × ');
+ $('blueStar').classList.toggle('off',r.players.length<2);
+ if(r.players.length<2){clearTimeout(lobbyTimer);lobbyTimer=null;lobbyPhase='waiting';lobby.classList.remove('merge');lobby.classList.add('show');window.lobbyBusy=true;return;}
+ if(lobbyPhase==='waiting'){
+  lobbyPhase='merging';window.lobbyBusy=true;lobby.classList.add('show','merge');
+  const code=r.code;lobbyTimer=setTimeout(()=>enterArena(code),2600);
+ }
+}
+socket.on('room',lobbyUpdate);
+$('lobbyExit').onclick=()=>{closeLobby();leaveRoom();};
+$('arenaLeave').addEventListener('click',closeLobby);$('leave').addEventListener('click',closeLobby);socket.on('disconnect',closeLobby);
+// Recover after a background tab delays animation timers.
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lobbyPhase==='merging'&&room?.players.length===2)enterArena(room.code);});
 const extras=document.createElement('section');extras.id='extras';extras.innerHTML=`<h2>Personalize & music</h2><div class="row"><label>Timer color <input id="timerColor" type="color" value="#f0f1f8"></label><label>Accent <input id="accentColor" type="color" value="#7754ed"></label><label>Background <input id="timerBg" type="file" accept="image/*"></label><button id="clearBg">Clear background</button></div><hr><div class="row"><input id="spotifyLink" placeholder="Spotify track link"><button id="shareTrack">Share track (host)</button><button id="privateTrack">Play privately</button></div><p><small>Spotify embed · playback is controlled by each listener.</small></p><div id="vinylBar"><div id="vinyl"><img id="albumArt" alt="Album cover"></div><div id="embedArea"></div></div><div id="cameraSection"><h2>Professional camera</h2><button id="camOn">Enable camera</button><button id="camOff">Stop camera</button><p id="camStatus">Camera off</p><div id="cams"><video id="localCam" autoplay muted playsinline></video><video id="remoteCam" autoplay playsinline></video></div></div>`;
 $('arena').before(extras);$('arena').before($('vinylBar'));$('vinylBar').style.display='none';
 function applyColor(){document.documentElement.style.setProperty('--accent',$('accentColor').value);$('arenaClock').style.color=$('timerColor').value;localStorage.setItem('v9colors',JSON.stringify([$('timerColor').value,$('accentColor').value]));}
