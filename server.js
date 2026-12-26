@@ -19,8 +19,9 @@ io.on('connection',s=>{
  p.ms=Math.round(ms);let [a,b]=r.players.values();if(a.ms!==null&&b.ms!==null){if(a.ms===b.ms)r.event={round:r.round,tie:true};else{let w=a.ms<b.ms?a:b,l=w===a?b:a;let transfer=0,setWon=false;if(r.mode==='solo'){transfer=Math.min(10,l.elo);l.elo-=transfer;w.elo+=transfer;if(!l.elo)r.finished=true;}else{w.points++;if(w.points===3){w.sets++;setWon=true;if(w.sets>=r.target)r.finished=true;else{r.set++;a.points=0;b.points=0;}}}r.event={round:r.round,winner:w.id,loser:l.id,transfer,setWon};if(r.finished)r.winner=w.id;}if(!r.finished)schedule(r);}else if(r.mode==='pro'){r.turn=1-r.turn;}publish(r);
  });
  s.on('next',()=>{let r=rooms.get(s.data.room);if(!r||r.host!==s.id||r.players.size!==2||!r.finished)return;for(let p of r.players.values()){p.elo=100;p.points=0;p.sets=0;}r.set=1;r.finished=false;r.winner=null;advance(r);});
- s.on('music',data=>{let r=rooms.get(s.data.room);if(!r||r.host!==s.id||!data||typeof data!=='object')return;const now=Date.now(),a=data.action;let m=r.music;
+ s.on('music',data=>{let r=rooms.get(s.data.room);if(!r||!r.players.has(s.id)||!data||typeof data!=='object')return;const now=Date.now(),a=data.action;let m=r.music;
  if(a==='load'){if(typeof data.id!=='string'||!/^[a-zA-Z0-9_-]{11}$/.test(data.id))return;m={id:data.id,pos:0,playing:true,at:now};}
+ else if(a==='seek'&&m&&Number.isFinite(data.pos)&&data.pos>=0&&data.pos<=86400){m={...m,pos:data.pos,at:now};}
  else if(a==='stop'){r.music=null;r.musicRev++;publish(r);return;}
  else if(m&&(a==='play'||a==='pause')){const pos=m.pos+(m.playing?(now-m.at)/1000:0);m={id:m.id,pos:Math.max(0,pos),playing:a==='play',at:now};}
  else return;
