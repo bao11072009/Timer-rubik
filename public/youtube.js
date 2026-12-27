@@ -2,9 +2,9 @@
 (()=>{
 const el=id=>document.getElementById(id);
 const input=el('spotifyLink'),both=el('shareTrack'),mine=el('privateTrack'),bar=el('vinylBar');
-input.placeholder='Dán link YouTube vào đây';both.textContent='Load for both';mine.textContent='Load private';
-input.closest('.row').nextElementSibling.textContent='Dán link là cả hai cùng nghe. Bấm vào đĩa để dừng hoặc phát.';
-el('embedArea').innerHTML='<span id="ytStatus" role="status">Chưa có bài nào</span><div id="eq"><i></i><i></i><i></i><i></i><i></i></div>';
+input.placeholder='Paste a YouTube link';both.textContent='Load for both';mine.textContent='Load private';
+input.closest('.row').nextElementSibling.textContent='Paste a link and you both hear it. Tap the disc to pause or play.';
+el('embedArea').innerHTML='<span id="ytStatus" role="status">No track yet</span><div id="eq"><i></i><i></i><i></i><i></i><i></i></div>';
 const host=document.createElement('div');host.id='ytHidden';host.innerHTML='<div id="ytPlayer"></div>';document.body.append(host);
 let player,mode='off',music=null,offset=0,rev=-1,video=null,want=false;
 const status=t=>el('ytStatus').textContent=t;
@@ -12,19 +12,19 @@ const idOf=v=>(v.trim().match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/|^
 const pos=()=>music?Math.max(0,music.pos+(music.playing?(Date.now()+offset-music.at)/1000:0)):0;
 const ready=new Promise(done=>{window.onYouTubeIframeAPIReady=()=>{const p=new YT.Player('ytPlayer',{width:200,height:200,playerVars:{playsinline:1},events:{
  onReady:()=>{player=p;done();},
- onStateChange:e=>{const on=e.data===1;bar.classList.toggle('playing',on);if(on)status(mode==='shared'?'Đang nghe chung':'Đang nghe riêng');},
- onAutoplayBlocked:()=>status('Chạm vào màn hình để bật tiếng'),
- onError:()=>status('Video này không phát được, hãy thử link khác')}});};
+ onStateChange:e=>{const on=e.data===1;bar.classList.toggle('playing',on);if(on)status(mode==='shared'?'Listening together':'Listening privately');},
+ onAutoplayBlocked:()=>status('Tap the screen to enable sound'),
+ onError:()=>status('This video cannot play. Try another link.')}});};
  const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);});
 async function play(id,at,playing){
- bar.style.display='flex';el('albumArt').src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';status('Đang tải…');want=playing;video=id;
+ bar.style.display='flex';el('albumArt').src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';status('Loading…');want=playing;video=id;
  await ready;if(video!==id)return;
  if(mode==='shared')at=pos();
  player[playing?'loadVideoById':'cueVideoById'](id,at);
- if(!playing){bar.classList.remove('playing');status('Đã tạm dừng');}
+ if(!playing){bar.classList.remove('playing');status('Paused');}
 }
 function stop(){mode='off';music=null;rev=-1;video=null;want=false;player?.stopVideo();bar.style.display='none';bar.classList.remove('playing');}
-function load(shared){const id=idOf(input.value);if(!id){bar.style.display='flex';return status('Link không hợp lệ');}
+function load(shared){const id=idOf(input.value);if(!id){bar.style.display='flex';return status('Invalid link');}
  if(shared){if(!room)return;mode='shared';socket.emit('music',{action:'load',id});}else{mode='private';music=null;play(id,0,true);}}
 both.onclick=()=>load(true);mine.onclick=()=>load(false);
 input.addEventListener('paste',()=>setTimeout(()=>load(true)));

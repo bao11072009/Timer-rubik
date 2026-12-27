@@ -65,26 +65,26 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 
-/* ---- Sao chép mã ---- */
-function copyButton(after){const b=document.createElement('button');b.type='button';b.textContent='Sao chép mã';after.after(b);
- b.onclick=async()=>{try{await navigator.clipboard.writeText(room.code);b.textContent='✓ Đã sao chép';}catch{b.textContent='Mã: '+room.code;}setTimeout(()=>b.textContent='Sao chép mã',1500);};}
+/* ---- Copy code ---- */
+function copyButton(after){const b=document.createElement('button');b.type='button';b.textContent='Copy code';after.after(b);
+ b.onclick=async()=>{try{await navigator.clipboard.writeText(room.code);b.textContent='✓ Copied';}catch{b.textContent='Code: '+room.code;}setTimeout(()=>b.textContent='Copy code',1500);};}
 copyButton($('lobbyCode'));
-$('code').maxLength=4;$('code').inputMode='numeric';$('code').placeholder='Mã 4 số';
+$('code').maxLength=4;$('code').inputMode='numeric';$('code').placeholder='4-digit code';
 $('code').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');
 
 /* ---- Settings ---- */
 const open=el('button','gear',document.querySelector('header'));open.textContent='⚙ Settings';
-const box=el('dialog','settings');box.innerHTML='<h2>Giao diện</h2>';
+const box=el('dialog','settings');box.innerHTML='<h2>Settings</h2>';
 box.append($('timerColor').closest('.row'));
-const close=el('button','',box);close.textContent='Đóng';close.onclick=()=>box.close();open.onclick=()=>box.showModal();
-$('extras').querySelector('h2').textContent='Nhạc';
+const close=el('button','',box);close.textContent='Close';close.onclick=()=>box.close();open.onclick=()=>box.showModal();
+$('extras').querySelector('h2').textContent='Music';
 
 /* ---- Tia sáng khi bấm ---- */
 addEventListener('pointerdown',e=>{if(calm||!e.target.closest('button'))return;for(let i=0;i<14;i++){const s=el('span','',e.target.closest('dialog')||document.body);s.className='spark';const a=i/14*6.28;s.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;--x:${Math.cos(a)*60}px;--y:${Math.sin(a)*60}px;--h:${200+R()*120}`;setTimeout(()=>s.remove(),600);}});
 
 /* ---- Scramble trái, thống kê phải ---- */
 const bench=document.createElement('div');bench.id='bench';$('practice').before(bench);bench.append($('practice'),$('session'));
-const sw=document.createElement('label');sw.id='statsSwitch';sw.innerHTML='Thống kê <input type="checkbox" role="switch">';$('gear').before(sw);
+const sw=document.createElement('label');sw.id='statsSwitch';sw.innerHTML='Statistics <input type="checkbox" role="switch">';$('gear').before(sw);
 const tick=sw.querySelector('input'),show=()=>bench.classList.toggle('nostats',!tick.checked);
 try{tick.checked=localStorage.getItem('stats')!=='0';}catch{tick.checked=true;}
 show();tick.onchange=()=>{show();try{localStorage.setItem('stats',tick.checked?'1':'0');}catch{}tick.blur();};

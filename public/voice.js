@@ -1,1 +1,1 @@
-// Đã gỡ voice chat. File để trống, không còn được dùng.
+// Voice chat was removed. This file is no longer used.

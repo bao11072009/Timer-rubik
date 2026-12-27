@@ -28,3 +28,13 @@
 .perfect h1{font-size:clamp(34px,9vw,100px);color:#fff;text-shadow:0 0 20px #fbbf24,0 0 60px #f59e0b}
 .perfect p{top:58%;font-size:28px;color:#fde68a}
 @keyframes words{0%{opacity:0;transform:scale(2.5)}25%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}
+.bolts{position:absolute;inset:0;z-index:1}
+.perfect h1,.perfect p{z-index:2}
+#proBoard{width:100%;max-width:720px;margin:0 auto}
+.scorebar{padding:5px;gap:4px}
+.med,.sets,.pts,.time,.who{min-height:38px}
+.med{padding:0 5px}.med b{font-size:15px}.scorebar small{font-size:9px}
+.time{font-size:19px;min-width:62px;border-width:2px}
+.who{font-size:15px}.sets{font-size:16px;padding:0 4px}.pts{min-width:32px;font-size:23px}
+.caption{font-size:13px;padding:4px 10px}
+#settings label{display:flex;align-items:center;gap:6px}
