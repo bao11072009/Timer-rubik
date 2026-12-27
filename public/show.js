@@ -1,7 +1,7 @@
 (()=>{
 const $=id=>document.getElementById(id),R=Math.random,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const el=(tag,id,parent=document.body)=>{const e=document.createElement(tag);if(id)e.id=id;parent.append(e);return e;};
-const flash=()=>{const f=el('div');f.className='flash';setTimeout(()=>f.remove(),1400);};
+const flash=(c='')=>{const f=el('div');f.className='flash '+c;setTimeout(()=>f.remove(),1400);};
 
 /* ---- Intro Rubik ---- */
 const intro=$('rintro');
@@ -10,22 +10,24 @@ if(calm)intro.remove();else{
  const faces=[[0,0,1,'','#22c55e'],[0,0,-1,'rotateY(180deg)','#3b82f6'],[1,0,0,'rotateY(90deg)','#ef4444'],[-1,0,0,'rotateY(-90deg)','#fb923c'],[0,-1,0,'rotateX(90deg)','#fff'],[0,1,0,'rotateX(-90deg)','#facc15']];
  for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){
   const c=el('div','',cube);c.className='cubie';c.style.width=c.style.height=S+'px';c.style.margin=-S/2+'px';
-  for(const [a,b,d,rot,col] of faces){const f=el('i','',c);f.style.transform=rot+` translateZ(${S/2}px)`;if(a&&a===x||b&&b===y||d&&d===z)f.style.setProperty('--c',col);}
+  for(const [a,b,d,rot,col] of faces){const f=el('i','',c);f.style.transform=rot+` translateZ(${S/2}px)`;if(a&&a===x||b&&b===y||d&&d===z)f.style.setProperty('--c',col);else f.className='in';}
   cubies.push({c,m:new DOMMatrix().translate(x*S,y*S,z*S)});
  }
  const turn=([ax,layer,dir],deg)=>{const r=new DOMMatrix().rotateAxisAngle(+(ax===0),+(ax===1),+(ax===2),deg*dir);
   for(const q of cubies)if(Math.round([q.m.m41,q.m.m42,q.m.m43][ax]/S)===layer){const n=r.multiply(q.m);q.c.style.transform=n;if(deg===90)q.m=n;}};
  cubies.forEach(q=>q.c.style.transform=q.m);
+ for(const r of ['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)']){const k=el('div','',cube);k.className='core';k.style.transform=r;}
+ const spread=n=>cubies.forEach(q=>q.c.style.transform=new DOMMatrix().translate(q.m.m41*n,q.m.m42*n,q.m.m43*n).multiply(q.m));
  const moves=Array.from({length:14},(_,i)=>[i%3,R()<.5?-1:1,R()<.5?-1:1]);
  moves.forEach(m=>turn(m,90));
  const queue=moves.reverse().map(([a,l,d])=>[a,l,-d]);
- let done=false,start;const end=()=>{if(done)return;done=true;flash();intro.remove();};
- const step=now=>{if(done)return;start??=now;const p=Math.min(1,(now-start)/130);turn(queue[0],90*p);
+ let done=false,start;const end=()=>{if(done)return;done=true;flash('gold');intro.remove();};
+ const step=now=>{if(done)return;start??=now;const p=Math.min(1,(now-start)/70);turn(queue[0],90*p);
   if(p===1){queue.shift();start=null;}
-  if(queue.length)requestAnimationFrame(step);else{intro.classList.add('shake');
-   setTimeout(()=>{intro.classList.add('boom');cubies.forEach(q=>q.c.style.transform=new DOMMatrix().translate(q.m.m41*7,q.m.m42*7,q.m.m43*7).rotate(R()*360,R()*360).multiply(new DOMMatrix().translate(-q.m.m41,-q.m.m42,-q.m.m43)).multiply(q.m));},1100);
-   setTimeout(end,1650);}};
- setTimeout(()=>requestAnimationFrame(step),350);intro.onclick=end;
+  if(queue.length)requestAnimationFrame(step);else{intro.classList.add('bloom');spread(.55);
+   setTimeout(()=>{intro.classList.add('boom');spread(7);},1200);
+   setTimeout(end,1550);}};
+ setTimeout(()=>requestAnimationFrame(step),200);intro.onclick=end;
 }
 
 /* ---- Sao băng ---- */
@@ -64,9 +66,9 @@ function frame(now){
 requestAnimationFrame(frame);
 
 /* ---- Sao chép mã ---- */
-function copyButton(after){const b=document.createElement('button');b.type='button';b.textContent='📋 Sao chép mã';after.after(b);
- b.onclick=async()=>{try{await navigator.clipboard.writeText(room.code);b.textContent='✓ Đã sao chép';}catch{b.textContent='Mã: '+room.code;}setTimeout(()=>b.textContent='📋 Sao chép mã',1500);};}
-copyButton($('lobbyCode'));copyButton($('arenaInfo'));
+function copyButton(after){const b=document.createElement('button');b.type='button';b.textContent='Sao chép mã';after.after(b);
+ b.onclick=async()=>{try{await navigator.clipboard.writeText(room.code);b.textContent='✓ Đã sao chép';}catch{b.textContent='Mã: '+room.code;}setTimeout(()=>b.textContent='Sao chép mã',1500);};}
+copyButton($('lobbyCode'));
 $('code').maxLength=4;$('code').inputMode='numeric';$('code').placeholder='Mã 4 số';
 $('code').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'');
 
@@ -79,4 +81,11 @@ $('extras').querySelector('h2').textContent='Nhạc';
 
 /* ---- Tia sáng khi bấm ---- */
 addEventListener('pointerdown',e=>{if(calm||!e.target.closest('button'))return;for(let i=0;i<14;i++){const s=el('span','',e.target.closest('dialog')||document.body);s.className='spark';const a=i/14*6.28;s.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;--x:${Math.cos(a)*60}px;--y:${Math.sin(a)*60}px;--h:${200+R()*120}`;setTimeout(()=>s.remove(),600);}});
+
+/* ---- Scramble trái, thống kê phải ---- */
+const bench=document.createElement('div');bench.id='bench';$('practice').before(bench);bench.append($('practice'),$('session'));
+const sw=document.createElement('label');sw.id='statsSwitch';sw.innerHTML='Thống kê <input type="checkbox" role="switch">';$('gear').before(sw);
+const tick=sw.querySelector('input'),show=()=>bench.classList.toggle('nostats',!tick.checked);
+try{tick.checked=localStorage.getItem('stats')!=='0';}catch{tick.checked=true;}
+show();tick.onchange=()=>{show();try{localStorage.setItem('stats',tick.checked?'1':'0');}catch{}tick.blur();};
 })();

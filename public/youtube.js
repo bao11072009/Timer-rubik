@@ -1,30 +1,36 @@
-// CubeArena v18: shared YouTube playback with explicit per-device activation.
-(() => {
- const el=id=>document.getElementById(id);
- const input=el('spotifyLink'), sharedBtn=el('shareTrack'), privateBtn=el('privateTrack');
- input.id='youtubeLink'; input.placeholder='Paste YouTube video URL';
- sharedBtn.textContent='Load for both'; privateBtn.textContent='Play privately';
- const bar=el('vinylBar'), area=el('embedArea');
- const panel=document.createElement('div');panel.id='ytControls';
- panel.innerHTML=`<p id="ytStatus" role="status" aria-live="polite">Paste a video link to start.</p><div class="row"><button id="ytEnable" class="primary">Enable sound / Play</button><button id="ytPause">Pause both</button><button id="ytResume">Play both</button><button id="ytSync">Sync to room</button><button id="ytStop">Stop shared</button></div><div class="row"><label for="ytSeek">Shared timeline</label><input id="ytSeek" type="range" min="0" max="1" step="0.1" value="0" style="flex:1"><span id="ytTime">0:00</span></div>`;
- bar.after(panel);panel.style.display='none';
- let player=null,ready=false,apiPromise=null,video=null,mode='off',timeline=null,offset=0,rev=-1,drag=false,generation=0;
- const status=t=>el('ytStatus').textContent=t;
- const idOf=value=>{let s=value.trim();if(/^[\w-]{11}$/.test(s))return s;try{let u=new URL(s),h=u.hostname.toLowerCase(),id=null;if(!['http:','https:'].includes(u.protocol))return null;if(h==='youtu.be')id=u.pathname.split('/')[1];else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','www.youtube-nocookie.com'].includes(h)){if(u.pathname==='/watch')id=u.searchParams.get('v');else if(/^\/(shorts|embed|live)\//.test(u.pathname))id=u.pathname.split('/')[2];}return id&&/^[\w-]{11}$/.test(id)?id:null;}catch{return null;}};
- function api(){if(window.YT?.Player)return Promise.resolve();if(apiPromise)return apiPromise;apiPromise=new Promise((resolve,reject)=>{let timeout=setTimeout(()=>{apiPromise=null;reject(Error('YouTube API did not load. Check connection or content blocker.'));},15000);window.onYouTubeIframeAPIReady=()=>{clearTimeout(timeout);resolve();};let s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>{clearTimeout(timeout);apiPromise=null;reject(Error('Could not load YouTube API.'));};document.head.append(s);});return apiPromise;}
- function command(action,id,pos){if(!room||!socket.connected){status('Join a room first.');return;}socket.emit('music',{action,id,pos});}
- function position(){return timeline?Math.max(0,timeline.pos+(timeline.playing?(Date.now()+offset-timeline.at)/1000:0)):0;}
- function sync(force=false){if(mode!=='shared'||!timeline||!ready||!player)return;try{let target=position(),duration=player.getDuration()||0;if(duration>0)target=Math.min(target,duration);let state=player.getPlayerState();if(force||Math.abs((player.getCurrentTime()||0)-target)>1.25)player.seekTo(target,true);if(timeline.playing){if(state!==1&&state!==3)player.playVideo();}else if(state!==2&&state!==0)player.pauseVideo();}catch(e){status('Player not ready yet. Press Enable sound / Play.');}}
- function destroy(){generation++;ready=false;if(player){try{player.destroy();}catch{}player=null;}area.replaceChildren();video=null;}
- function hide(){destroy();mode='off';timeline=null;rev=-1;bar.style.display='none';panel.style.display='none';}
- async function display(id){bar.style.display='flex';panel.style.display='block';el('albumArt').src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';if(video===id&&player){if(ready)sync();return;}destroy();video=id;const gen=generation;status('Loading YouTube player…');try{await api();if(gen!==generation)return;const frame=document.createElement('iframe');frame.id='cubeYtFrame';frame.width='320';frame.height='200';frame.title='YouTube player';frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.referrerPolicy='strict-origin-when-cross-origin';frame.src='https://www.youtube.com/embed/'+id+'?enablejsapi=1&playsinline=1&origin='+encodeURIComponent(location.origin);area.replaceChildren(frame);player=new YT.Player(frame,{events:{onReady:e=>{if(gen!==generation)return;player=e.target;ready=true;status('Ready. If silent, press Enable sound / Play.');if(mode==='shared')sync(true);else if(mode==='private')player.playVideo();},onStateChange:e=>{if(gen!==generation)return;if(e.data===1)status(mode==='shared'?'Playing · synced to room':'Playing privately');if(e.data===0)status('Video ended.');},onAutoplayBlocked:()=>{if(gen===generation)status('Autoplay blocked. Press Enable sound / Play on this device.');},onError:e=>{if(gen===generation)status('YouTube error '+e.data+'. Try another video (some cannot be embedded).');}}});}catch(e){if(gen===generation)status(e.message);}}
- function receive(r){if(r.serverNow)offset=r.serverNow-Date.now();const m=r.music;if(!m){if(mode==='shared')hide();return;}if(m.rev===rev)return;rev=m.rev;mode='shared';timeline=m;display(m.id);if(ready)sync(true);}
- sharedBtn.onclick=()=>{const id=idOf(input.value);if(!id){status('Invalid YouTube link.');return;}if(!room){status('Join a room first.');return;}mode='shared';panel.style.display='block';status('Requesting shared playback…');command('load',id);};
- privateBtn.onclick=()=>{const id=idOf(input.value);if(!id){status('Invalid YouTube link.');return;}mode='private';timeline=null;display(id);if(ready){player.unMute();player.seekTo(0,true);player.playVideo();}};
- el('ytEnable').onclick=()=>{if(!ready||!player){status('Player loading. Try again shortly.');return;}player.unMute();if(mode==='shared'&&timeline){if(!timeline.playing){command('play');player.playVideo();}else{player.seekTo(position(),true);player.playVideo();}}else player.playVideo();};
- el('ytPause').onclick=()=>command('pause');el('ytResume').onclick=()=>command('play');el('ytStop').onclick=()=>command('stop');el('ytSync').onclick=()=>{if(room?.music){rev=-1;receive(room);}else status('No shared video yet.');};
- const seek=el('ytSeek');const label=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
- seek.oninput=()=>{drag=true;el('ytTime').textContent=label(+seek.value);};seek.onchange=()=>{if(mode==='shared'&&timeline)command('seek',null,+seek.value);drag=false;};
- socket.on('room',receive);socket.on('disconnect',hide);for(const id of ['arenaLeave','leave','lobbyExit'])el(id).addEventListener('click',hide);
- setInterval(()=>{if(mode!=='shared'||!timeline||!ready||!player)return;sync();try{let d=player.getDuration()||0;if(d>0)seek.max=d;if(!drag){let p=position();seek.value=Math.min(p,+seek.max);el('ytTime').textContent=label(p);}}catch{}},2000);
+// Nhạc chung: chỉ nghe tiếng, hai người cùng một mốc thời gian
+(()=>{
+const el=id=>document.getElementById(id);
+const input=el('spotifyLink'),both=el('shareTrack'),mine=el('privateTrack'),bar=el('vinylBar');
+input.placeholder='Dán link YouTube vào đây';both.textContent='Load for both';mine.textContent='Load private';
+input.closest('.row').nextElementSibling.textContent='Dán link là cả hai cùng nghe. Bấm vào đĩa để dừng hoặc phát.';
+el('embedArea').innerHTML='<span id="ytStatus" role="status">Chưa có bài nào</span><div id="eq"><i></i><i></i><i></i><i></i><i></i></div>';
+const host=document.createElement('div');host.id='ytHidden';host.innerHTML='<div id="ytPlayer"></div>';document.body.append(host);
+let player,mode='off',music=null,offset=0,rev=-1,video=null,want=false;
+const status=t=>el('ytStatus').textContent=t;
+const idOf=v=>(v.trim().match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/|^)([\w-]{11})(?![\w-])/)||[])[1];
+const pos=()=>music?Math.max(0,music.pos+(music.playing?(Date.now()+offset-music.at)/1000:0)):0;
+const ready=new Promise(done=>{window.onYouTubeIframeAPIReady=()=>{const p=new YT.Player('ytPlayer',{width:200,height:200,playerVars:{playsinline:1},events:{
+ onReady:()=>{player=p;done();},
+ onStateChange:e=>{const on=e.data===1;bar.classList.toggle('playing',on);if(on)status(mode==='shared'?'Đang nghe chung':'Đang nghe riêng');},
+ onAutoplayBlocked:()=>status('Chạm vào màn hình để bật tiếng'),
+ onError:()=>status('Video này không phát được, hãy thử link khác')}});};
+ const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);});
+async function play(id,at,playing){
+ bar.style.display='flex';el('albumArt').src='https://i.ytimg.com/vi/'+id+'/hqdefault.jpg';status('Đang tải…');want=playing;video=id;
+ await ready;if(video!==id)return;
+ if(mode==='shared')at=pos();
+ player[playing?'loadVideoById':'cueVideoById'](id,at);
+ if(!playing){bar.classList.remove('playing');status('Đã tạm dừng');}
+}
+function stop(){mode='off';music=null;rev=-1;video=null;want=false;player?.stopVideo();bar.style.display='none';bar.classList.remove('playing');}
+function load(shared){const id=idOf(input.value);if(!id){bar.style.display='flex';return status('Link không hợp lệ');}
+ if(shared){if(!room)return;mode='shared';socket.emit('music',{action:'load',id});}else{mode='private';music=null;play(id,0,true);}}
+both.onclick=()=>load(true);mine.onclick=()=>load(false);
+input.addEventListener('paste',()=>setTimeout(()=>load(true)));
+el('vinyl').onclick=()=>{if(mode==='shared'&&music)socket.emit('music',{action:music.playing?'pause':'play'});else if(mode==='private'&&player){want=player.getPlayerState()!==1;player[want?'playVideo':'pauseVideo']();}};
+socket.on('room',r=>{if(r.serverNow)offset=r.serverNow-Date.now();const m=r.music;if(!m){if(mode==='shared')stop();return;}if(m.rev===rev)return;rev=m.rev;mode='shared';music=m;play(m.id,pos(),m.playing);});
+addEventListener('pointerup',e=>{if(want&&player&&!e.target.closest('#vinyl,#extras button')&&![1,3,0].includes(player.getPlayerState())){if(mode==='shared')player.seekTo(pos(),true);player.playVideo();}});
+socket.on('disconnect',stop);for(const id of ['arenaLeave','leave','lobbyExit'])el(id).addEventListener('click',stop);
+setInterval(()=>{if(mode==='shared'&&music?.playing&&player?.getPlayerState()===1&&Math.abs(player.getCurrentTime()-pos())>1)player.seekTo(pos(),true);},2000);
 })();
