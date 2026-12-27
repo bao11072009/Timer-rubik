@@ -10,7 +10,7 @@ function leave(s){let r=rooms.get(s.data.room);if(!r)return;r.players.delete(s.i
 io.on('connection',s=>{
  s.on('join',({code,name,mode,target}={},ack)=>{if(typeof ack!=='function')return;name=String(name||'').trim().slice(0,20);if(!name)return ack({error:'Enter your player name'});code=String(code||'').trim().toUpperCase();let r;
  if(code){r=rooms.get(code);if(!r)return ack({error:'Room not found'});if(r.players.size>=2)return ack({error:'Room full'});if([...r.players.values()].some(p=>p.name.toLowerCase()===name.toLowerCase()))return ack({error:'Name already in use'});}
- else{do{code=crypto.randomBytes(3).toString('hex').toUpperCase();}while(rooms.has(code));r={code,round:1,scramble:scramble(),players:new Map(),host:s.id,finished:false,winner:null,event:null,mode:mode==='pro'?'pro':'solo',target:Number(target)===5?5:3,set:1,turn:0,track:null,music:null,musicRev:0};rooms.set(code,r);}
+ else{do{code=String(crypto.randomInt(10000)).padStart(4,'0');}while(rooms.has(code));r={code,round:1,scramble:scramble(),players:new Map(),host:s.id,finished:false,winner:null,event:null,mode:mode==='pro'?'pro':'solo',target:Number(target)===5?5:3,set:1,turn:0,track:null,music:null,musicRev:0};rooms.set(code,r);}
  leave(s);s.join(code);s.data.room=code;r.players.set(s.id,{id:s.id,name,ms:null,elo:100,points:0,sets:0});ack({ok:true,code});publish(r);
  });
  s.on('leave',()=>leave(s));s.on('disconnect',()=>leave(s));

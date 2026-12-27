@@ -1,24 +1,3 @@
-// Presentation layer for the lobby and broadcast arena.
-const sky=lobby.querySelector('.sky');sky.innerHTML='<canvas id="skyCanvas"></canvas>';const cv=$('skyCanvas'),ctx=cv.getContext('2d');let t0=performance.now();
-function skyFrame(now){
- requestAnimationFrame(skyFrame);if(!lobby.classList.contains('show'))return;
- let w=sky.clientWidth,h=sky.clientHeight,d=Math.min(devicePixelRatio||1,2);if(!w||!h)return;
- if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}
- ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
- let t=(now-t0)/1000,elapsed=mergeAt?(now-mergeAt)/1000:0;
- const clamp=x=>Math.max(0,Math.min(1,x));
- function glow(x,y,c,r){let g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#fff');g.addColorStop(.16,c);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);}
- function pos(i,age){let a=age*1.5+i*Math.PI,rx=w*.31,ry=h*.27;
- if(lobbyPhase==='merging'){let m=clamp(elapsed/1.8);let shrink=1-m*m; a+=m*5;rx*=shrink;ry*=shrink;}
- return [w/2+rx*Math.cos(a),h/2+ry*Math.sin(a)];}
- let n=room?.players.length||1;
- if(lobbyPhase!=='merging'||elapsed<1.85){for(let i=0;i<n;i++){
- let c=i?'#39bfff':'#ff426e';
- for(let j=35;j>=0;j--){let age=t-j*.012;let [x,y]=pos(i,age);let f=1-j/36;ctx.globalAlpha=f*.75;glow(x,y,c,3+f*13);if(j%3===0){let z=Math.sin(j*31+t*8)*9;ctx.fillStyle='#fff';ctx.fillRect(x+z,y-z,2*f,2*f);}}
- ctx.globalAlpha=1;let [x,y]=pos(i,t);glow(x,y,c,35);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-14,y);ctx.lineTo(x+14,y);ctx.moveTo(x,y-14);ctx.lineTo(x,y+14);ctx.stroke();
- }}else{let p=clamp((elapsed-1.85)/.95);glow(w/2,h/2,'#bd66ff',35+Math.sin(p*Math.PI)*Math.max(w,h)*.55);ctx.strokeStyle='#edc9ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(w/2,h/2,10+p*h*.45,0,Math.PI*2);ctx.stroke();}
-}
-requestAnimationFrame(skyFrame);
 // Lobby canvas replaces the old CSS stars. Merge duration remains controlled by v9.
 const arena=$('arena'),duel=arena.querySelector('.duel'),proBoard=document.createElement('div');proBoard.id='proBoard';arena.prepend(proBoard);
 const music=$('vinylBar');arena.prepend(music);music.classList.add('topVinyl');
