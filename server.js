@@ -1,9 +1,5 @@
 const express=require('express'),http=require('http'),{Server}=require('socket.io'),crypto=require('crypto');
 const app=express(),server=http.createServer(app),io=new Server(server);app.use(express.static('public'));
-// Optional relay supplied by the deployment owner. No credentials in the repository.
-app.get('/camera-config',(req,res)=>{let iceServers=[{urls:'stun:stun.l.google.com:19302'}];
- if(process.env.TURN_URL && process.env.TURN_USERNAME && process.env.TURN_PASSWORD){iceServers.push({urls:process.env.TURN_URL.split(',').map(s=>s.trim()),username:process.env.TURN_USERNAME,credential:process.env.TURN_PASSWORD});}
- res.set('Cache-Control','no-store').json({iceServers});});
 const rooms=new Map(),moves=['U','D','L','R','F','B'],axis=[0,0,1,1,2,2];
 function scramble(){let a=[],last=-1;while(a.length<20){let i=crypto.randomInt(6);if(axis[i]===last)continue;a.push(moves[i]+['',"'",'2'][crypto.randomInt(3)]);last=axis[i];}return a.join(' ');}
 function snap(r){return {code:r.code,round:r.round,scramble:r.scramble,host:r.host,players:[...r.players.values()],finished:r.finished,winner:r.winner,event:r.event,mode:r.mode,target:r.target,set:r.set,turn:r.turn,track:r.track,music:r.music||null,serverNow:Date.now()};}
@@ -31,6 +27,4 @@ io.on('connection',s=>{
  else return;
  r.music={...m,rev:++r.musicRev};publish(r);
  });
- s.on('voice',data=>{let r=rooms.get(s.data.room);if(!r||r.mode!=='pro'||r.players.size!==2||!r.players.has(s.id)||!data||!['ready','ack','off','offer','answer','ice'].includes(data.type))return;let other=[...r.players.keys()].find(id=>id!==s.id);if(other)io.to(other).emit('voice',data);});
- s.on('signal',data=>{let r=rooms.get(s.data.room);if(!r||r.mode!=='pro'||!data||typeof data!=='object')return;let other=[...r.players.keys()].find(id=>id!==s.id);if(other)io.to(other).emit('signal',data);});
 });server.listen(process.env.PORT||3000,'0.0.0.0');

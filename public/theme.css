@@ -1,0 +1,27 @@
+/* Đen · tím · xanh nước biển */
+body{background:#05060f;position:relative;z-index:0}
+body::before{content:'';position:fixed;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 30%,#4b1d9566,transparent 35%),radial-gradient(circle at 75% 60%,#0b4a8f66,transparent 35%),radial-gradient(circle at 50% 85%,#7c2fd03d,transparent 30%);animation:aurora 16s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate(7%,-6%) rotate(14deg) scale(1.12)}}
+header h1{background:linear-gradient(90deg,#c4a1ff,#4cc9ff,#c4a1ff);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;animation:flow 5s linear infinite}
+@keyframes flow{to{background-position:200% 0}}
+section{background:linear-gradient(145deg,#17122fdd,#0a1228dd);border-color:#3b3274;animation:rise .6s both;transition:border-color .3s,box-shadow .3s}
+section:hover{border-color:#6d5ae0;box-shadow:0 0 30px #5b3fd633}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+.timer{border-radius:18px;transition:background-color .3s}
+.clock{color:#eef0ff;text-shadow:0 0 26px #7c5cff77;transition:transform .2s,color .2s}
+.clock.ready{color:#5cf2b8;transform:scale(1.07);text-shadow:0 0 36px #5cf2b8aa}
+body.running .clock{animation:pulse 1s ease-in-out infinite}
+body.running .timer{background-color:#2a1a6633}
+@keyframes pulse{50%{text-shadow:0 0 48px #4cc9ff,0 0 90px #8b5cf6}}
+.scramble.swap{animation:swap .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes swap{from{opacity:0;filter:blur(8px);transform:translateY(-14px) scale(.95)}}
+#cubePreview{animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.stat{background:#1b1a3d;border:1px solid #332d68;transition:transform .2s,border-color .2s}
+.stat:hover{transform:translateY(-4px);border-color:#4cc9ff}
+#history>.row{animation:rise .4s both}
+button{position:relative;overflow:hidden}
+button::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff38,transparent 65%);transform:translateX(-120%);transition:transform .55s;pointer-events:none}
+button:not(:disabled):hover::after{transform:translateX(120%)}
+input:focus,select:focus,button:focus-visible{outline:2px solid #4cc9ff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){body::before,header h1,section,#cubePreview,body.running .clock,.scramble.swap{animation:none!important}}
