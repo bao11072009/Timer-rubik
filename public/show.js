@@ -18,15 +18,23 @@ if(calm)intro.remove();else{
  cubies.forEach(q=>q.c.style.transform=q.m);
  for(const r of ['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)']){const k=el('div','',cube);k.className='core';k.style.transform=r;}
  const spread=n=>cubies.forEach(q=>q.c.style.transform=new DOMMatrix().translate(q.m.m41*n,q.m.m42*n,q.m.m43*n).multiply(q.m));
- const moves=Array.from({length:14},(_,i)=>[i%3,R()<.5?-1:1,R()<.5?-1:1]);
+ const moves=Array.from({length:20},(_,i)=>[i%3,R()<.5?-1:1,R()<.5?-1:1]);
  moves.forEach(m=>turn(m,90));
  const queue=moves.reverse().map(([a,l,d])=>[a,l,-d]);
  let done=false,start;const end=()=>{if(done)return;done=true;flash('gold');intro.remove();};
- const step=now=>{if(done)return;start??=now;const p=Math.min(1,(now-start)/70);turn(queue[0],90*p);
-  if(p===1){queue.shift();start=null;}
-  if(queue.length)requestAnimationFrame(step);else{intro.classList.add('bloom');spread(.55);
-   setTimeout(()=>{intro.classList.add('boom');spread(7);},1200);
-   setTimeout(end,1550);}};
+ const ease=(q,n,s)=>new DOMMatrix().scale(s).translate(q.m.m41*n,q.m.m42*n,q.m.m43*n).multiply(q.m);
+ // the cube strains, swells and trembles while light leaks through the cracks, then bursts
+ const swell=t0=>now=>{if(done)return;const p=Math.min(1,(now-t0)/1500),k=p*p;
+  for(const q of cubies){const d=Math.hypot(q.m.m41,q.m.m42,q.m.m43)/S,bulge=d&&d<1.1?.16:0,j=()=>(R()-.5)*7*k;
+   q.c.style.transform=new DOMMatrix().translate(j(),j(),j()).multiply(ease(q,(.05+bulge)*k*(1+.12*Math.sin(p*38)),1+.3*k));}
+  intro.style.setProperty('--leak',k);
+  if(p<1)return requestAnimationFrame(swell(t0));
+  intro.classList.add('boom');cubies.forEach(q=>q.c.style.transform=ease(q,6,1.3).rotate(R()*200-100,R()*200-100));setTimeout(end,330);};
+ const TPS=13;let t0,at=0;
+ const step=now=>{if(done)return;t0??=now;const x=(now-t0)*TPS/1000;
+  while(at<Math.min(Math.floor(x),queue.length))turn(queue[at++],90);
+  if(at<queue.length){turn(queue[at],90*(x-at));return requestAnimationFrame(step);}
+  intro.classList.add('bloom');requestAnimationFrame(swell(performance.now()));};
  setTimeout(()=>requestAnimationFrame(step),200);intro.onclick=end;
 }
 

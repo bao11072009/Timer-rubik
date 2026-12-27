@@ -65,3 +65,17 @@ header h1{animation:flow 5s linear infinite,bob 2.4s ease-in-out infinite}
 @keyframes twinkle{50%{opacity:.7}}
 @media(prefers-reduced-motion:reduce){header h1,.stat b,#cubePreview rect,.playing #vinyl,.playing #eq i{animation:none!important}}
 .cubie i{transition:background .9s,box-shadow .9s}.bloom .cubie i.in{background:#ffd60a;box-shadow:0 0 34px 6px #ffc300}
+/* white-gold light leaking from inside */
+#cube .core{background:radial-gradient(#fff 18%,#fff6cf 42%,#ffe9a000 70%)}
+.bloom .cubie{transition:none}.boom .cubie{transition:transform .33s cubic-bezier(.2,.7,.4,1)}
+.bloom .cubie i.in{background:#fffbe8;box-shadow:0 0 30px 7px #fff0b8;transition:background .5s,box-shadow .5s}
+.bloom #rays{transition:none;opacity:var(--leak);transform:scale(calc(.3 + var(--leak,0)*.7)) rotate(calc(var(--leak,0)*50deg));filter:saturate(.45) brightness(1.7)}
+.flash.gold{background:radial-gradient(#fff 30%,#fffbe8 55%,#ffe7a0)}
+.finale{position:fixed;inset:0;z-index:98;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:fade .6s 4.8s forwards}
+.finale h1{font-size:clamp(50px,13vw,150px);margin:0;letter-spacing:4px;animation:slamIn .7s both cubic-bezier(.2,1.5,.4,1)}
+.finale p{font-size:clamp(20px,4vw,40px);letter-spacing:6px;color:#ffb4b4;animation:slamIn .7s .5s both}
+.victory{background:radial-gradient(circle,#fff6c8ee,#f5b301aa 35%,#1a1000dd 75%)}
+.victory h1{color:#fff;text-shadow:0 0 25px #ffd60a,0 0 80px #ff9d00}
+.defeat{background:radial-gradient(circle,#b00d1ecc,#2a0005f2 70%)}
+.defeat h1{color:#ff3b4a;text-shadow:0 0 30px #ff0018}
+@keyframes slamIn{from{opacity:0;transform:scale(3)}}
