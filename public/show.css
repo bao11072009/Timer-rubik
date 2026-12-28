@@ -79,3 +79,14 @@ header h1{animation:flow 5s linear infinite,bob 2.4s ease-in-out infinite}
 .defeat{background:radial-gradient(circle,#b00d1ecc,#2a0005f2 70%)}
 .defeat h1{color:#ff3b4a;text-shadow:0 0 30px #ff0018}
 @keyframes slamIn{from{opacity:0;transform:scale(3)}}
+#introCanvas{position:absolute;inset:0;width:100%;height:100%}
+.flash.gold{animation-duration:.6s}
+#pageBg{position:fixed;inset:0;z-index:-2;background-size:cover;background-position:center;pointer-events:none}
+.hasbg::before,.hasbg #starCanvas{display:none}
+.hasbg section{background:#0b0c1a80!important}
+body:not(.in-room) #arena,body:not(.in-room) #extras,body:not(.in-room) #vinylBar{display:none!important}
+#vinylBar{padding:6px 12px!important;margin:6px auto!important;gap:10px}
+#vinyl{width:52px!important;height:52px!important}#vinyl img{width:24px!important;height:24px!important;border-width:2px!important}
+#eq{height:18px}#volume{display:flex;align-items:center;gap:6px;font-size:13px}#volume input{width:120px;padding:0;accent-color:#8b5cf6}
+body .proMode #arenaClock,body.proMode #arenaClock{font-size:clamp(46px,7vw,76px)!important;margin:4px 0!important;line-height:1.1}
+body.proMode #arenaPad{min-height:0!important;height:auto!important;padding:8px!important}

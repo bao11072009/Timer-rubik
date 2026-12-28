@@ -3,39 +3,53 @@ const $=id=>document.getElementById(id),R=Math.random,calm=matchMedia('(prefers-
 const el=(tag,id,parent=document.body)=>{const e=document.createElement(tag);if(id)e.id=id;parent.append(e);return e;};
 const flash=(c='')=>{const f=el('div');f.className='flash '+c;setTimeout(()=>f.remove(),1400);};
 
-/* ---- Intro Rubik ---- */
+/* ---- Intro Rubik (canvas, sharp at any screen size) ---- */
 const intro=$('rintro');
 if(calm)intro.remove();else{
- const rays=el('div','rays',intro),cube=el('div','cube',intro),S=Math.min(62,innerWidth/7),cubies=[];
- const faces=[[0,0,1,'','#22c55e'],[0,0,-1,'rotateY(180deg)','#3b82f6'],[1,0,0,'rotateY(90deg)','#ef4444'],[-1,0,0,'rotateY(-90deg)','#fb923c'],[0,-1,0,'rotateX(90deg)','#fff'],[0,1,0,'rotateX(-90deg)','#facc15']];
- for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++){
-  const c=el('div','',cube);c.className='cubie';c.style.width=c.style.height=S+'px';c.style.margin=-S/2+'px';
-  for(const [a,b,d,rot,col] of faces){const f=el('i','',c);f.style.transform=rot+` translateZ(${S/2}px)`;if(a&&a===x||b&&b===y||d&&d===z)f.style.setProperty('--c',col);else f.className='in';}
-  cubies.push({c,m:new DOMMatrix().translate(x*S,y*S,z*S)});
- }
- const turn=([ax,layer,dir],deg)=>{const r=new DOMMatrix().rotateAxisAngle(+(ax===0),+(ax===1),+(ax===2),deg*dir);
-  for(const q of cubies)if(Math.round([q.m.m41,q.m.m42,q.m.m43][ax]/S)===layer){const n=r.multiply(q.m);q.c.style.transform=n;if(deg===90)q.m=n;}};
- cubies.forEach(q=>q.c.style.transform=q.m);
- for(const r of ['rotateY(0deg)','rotateY(90deg)','rotateX(90deg)']){const k=el('div','',cube);k.className='core';k.style.transform=r;}
- const spread=n=>cubies.forEach(q=>q.c.style.transform=new DOMMatrix().translate(q.m.m41*n,q.m.m42*n,q.m.m43*n).multiply(q.m));
+ const cv0=el('canvas','introCanvas',intro),g=cv0.getContext('2d'),W=innerWidth,H=innerHeight,D=Math.min(devicePixelRatio||1,2);
+ cv0.width=W*D;cv0.height=H*D;g.setTransform(D,0,0,D,0,0);g.lineJoin='round';
+ const S=Math.min(W,H)*.13,colors=['#ff3b47','#ff8a1e','#ffffff','#ffd814','#14c25a','#1f6bff'],tiles=[];
+ for(let ax=0;ax<3;ax++)for(const sg of [1,-1])for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const p=[0,0,0],n=[0,0,0];p[ax]=sg;p[(ax+1)%3]=i;p[(ax+2)%3]=j;n[ax]=sg;tiles.push({p,n,c:colors[ax*2+(sg<0)],spin:[R()-.5,R()-.5,R()-.5]});}
+ const rot=(v,ax,a)=>{const r=[...v],i=(ax+1)%3,j=(ax+2)%3,c=Math.cos(a),s=Math.sin(a);r[i]=v[i]*c-v[j]*s;r[j]=v[i]*s+v[j]*c;return r;};
+ const turn=(t,[ax,layer,dir],f)=>{if(Math.round(t.p[ax])!==layer)return t;const a=dir*f*Math.PI/2;return {...t,p:rot(t.p,ax,a),n:rot(t.n,ax,a)};};
+ const apply=m=>tiles.forEach(t=>{const u=turn(t,m,1);t.p=u.p.map(Math.round);t.n=u.n.map(Math.round);});
  const moves=Array.from({length:20},(_,i)=>[i%3,R()<.5?-1:1,R()<.5?-1:1]);
- moves.forEach(m=>turn(m,90));
- const queue=moves.reverse().map(([a,l,d])=>[a,l,-d]);
- let done=false,start;const end=()=>{if(done)return;done=true;flash('gold');intro.remove();};
- const ease=(q,n,s)=>new DOMMatrix().scale(s).translate(q.m.m41*n,q.m.m42*n,q.m.m43*n).multiply(q.m);
- // the cube strains, swells and trembles while light leaks through the cracks, then bursts
- const swell=t0=>now=>{if(done)return;const p=Math.min(1,(now-t0)/1500),k=p*p;
-  for(const q of cubies){const d=Math.hypot(q.m.m41,q.m.m42,q.m.m43)/S,bulge=d&&d<1.1?.16:0,j=()=>(R()-.5)*7*k;
-   q.c.style.transform=new DOMMatrix().translate(j(),j(),j()).multiply(ease(q,(.05+bulge)*k*(1+.12*Math.sin(p*38)),1+.3*k));}
-  intro.style.setProperty('--leak',k);
-  if(p<1)return requestAnimationFrame(swell(t0));
-  intro.classList.add('boom');cubies.forEach(q=>q.c.style.transform=ease(q,6,1.3).rotate(R()*200-100,R()*200-100));setTimeout(end,330);};
- const TPS=13;let t0,at=0;
- const step=now=>{if(done)return;t0??=now;const x=(now-t0)*TPS/1000;
-  while(at<Math.min(Math.floor(x),queue.length))turn(queue[at++],90);
-  if(at<queue.length){turn(queue[at],90*(x-at));return requestAnimationFrame(step);}
-  intro.classList.add('bloom');requestAnimationFrame(swell(performance.now()));};
- setTimeout(()=>requestAnimationFrame(step),200);intro.onclick=end;
+ moves.forEach(apply);const queue=moves.reverse().map(([a,l,d])=>[a,l,-d]);
+ let yaw=0,swellK=0,burst=0,t0,at=0;
+ function project(v){const len=Math.hypot(...v)||1,k=swellK;let q=v.map(x=>x*(1+(2.05/len-1)*k*.75)*(1+.3*k));
+  q=rot(rot(q,1,yaw),0,.5);const s=S*7/(7-q[2]);return [W/2+q[0]*s,H/2-q[1]*s,q[2]];}
+ function draw(now){
+  g.clearRect(0,0,W,H);
+  if(swellK){const glow=g.createRadialGradient(W/2,H/2,0,W/2,H/2,S*(3+6*swellK));glow.addColorStop(0,`rgba(255,253,235,${swellK})`);glow.addColorStop(.35,`rgba(255,236,160,${swellK*.6})`);glow.addColorStop(1,'transparent');g.fillStyle=glow;g.fillRect(0,0,W,H);}
+  const list=[];
+  for(const tile of tiles){const t=at<queue.length?turn(tile,queue[at],Math.min(1,(now-t0)*13/1000-at)):tile;
+   // local frame of this facelet: its centre sits half a unit out along the normal
+   const ax=t.n.map(Math.abs).indexOf(Math.max(...t.n.map(Math.abs)));
+   let centre=t.p.map((x,d)=>x+t.n[d]*.5);
+  const e1=[0,0,0],e2=[0,0,0];e1[(ax+1)%3]=1;e2[(ax+2)%3]=1;
+   let E1=e1,E2=e2;
+   if(at<queue.length&&t!==tile){const m=queue[at],a=m[2]*Math.min(1,(now-t0)*13/1000-at)*Math.PI/2,ax0=tile.n.map(Math.abs).indexOf(1),f1=[0,0,0],f2=[0,0,0];f1[(ax0+1)%3]=1;f2[(ax0+2)%3]=1;E1=rot(f1,m[0],a);E2=rot(f2,m[0],a);}
+   const quad=h=>{const out=[],cs=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let k=0;k<4;k++)for(let s=0;s<6;s++){const [x1,y1]=cs[k],[x2,y2]=cs[(k+1)%4],x=(x1+(x2-x1)*s/6)*h,y=(y1+(y2-y1)*s/6)*h;out.push(centre.map((q,d)=>q+E1[d]*x+E2[d]*y));}return out;};
+   let outer=quad(.505),inner=quad(.43-.05*swellK);
+   if(burst){const fly=v=>{const c=centre;let q=v.map((x,d)=>x-c[d]);q=rot(rot(q,0,tile.spin[0]*burst*9),1,tile.spin[1]*burst*9);return q.map((x,d)=>c[d]*(1+burst*(4+tile.spin[2]*3))+x);};outer=outer.map(fly);inner=inner.map(fly);}
+   const P=outer.map(project);list.push({z:P.reduce((s,q)=>s+q[2],0)/P.length,P,Q:inner.map(project),c:t.c});}
+  // dark plates inside the turning layer so the cube never looks hollow
+  if(at<queue.length){const [ax,layer,dir]=queue[at],a=dir*Math.min(1,(now-t0)*13/1000-at)*Math.PI/2;
+   for(const turned of [0,1]){const pts=[[-1.5,-1.5],[1.5,-1.5],[1.5,1.5],[-1.5,1.5]].map(([x,y])=>{const v=[0,0,0];v[ax]=layer*.5;v[(ax+1)%3]=x;v[(ax+2)%3]=y;return turned?rot(v,ax,a):v;}).map(project);
+    list.push({z:pts.reduce((s,q)=>s+q[2],0)/4-.01,P:pts});}}
+  const mix=(a,b)=>Math.round(a+(b-a)*swellK),gap=`rgb(${mix(10,255)},${mix(10,248)},${mix(16,214)})`;
+  const path=pts=>{g.beginPath();pts.forEach(q=>g.lineTo(q[0],q[1]));g.closePath();};
+  for(const f of list.sort((a,b)=>a.z-b.z)){path(f.P);g.fillStyle=g.strokeStyle=gap;g.lineWidth=1;g.shadowColor='#fff3bf';g.shadowBlur=swellK*14;g.fill();g.stroke();g.shadowBlur=0;
+   if(f.Q){path(f.Q);g.fillStyle=g.strokeStyle=f.c;g.lineWidth=S*.07;g.fill();g.stroke();}}
+ }
+ let done=false,start,swellAt,burstAt;const end=()=>{if(done)return;done=true;flash('gold');intro.remove();};intro.onclick=end;
+ function step(now){if(done)return;start??=now;t0??=now+150;yaw=-.75+(now-start)*.0005;
+  const x=Math.max(0,(now-t0)*13/1000);
+  while(at<Math.min(Math.floor(x),queue.length))apply(queue[at++]);
+  if(at>=queue.length){swellAt??=now;const p=Math.min(1,(now-swellAt)/1300);swellK=p*p*(1+.06*Math.sin(p*45));yaw+=(Math.random()-.5)*.05*p*p;
+   if(p===1){burstAt??=now;burst=Math.min(1,(now-burstAt)/260);if(burst===1)return end();}}
+  draw(Math.max(now,t0));requestAnimationFrame(step);}
+ requestAnimationFrame(step);
 }
 
 /* ---- Sao băng ---- */

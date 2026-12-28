@@ -4,14 +4,16 @@ const el=id=>document.getElementById(id);
 const input=el('spotifyLink'),both=el('shareTrack'),mine=el('privateTrack'),bar=el('vinylBar');
 input.placeholder='Paste a YouTube link';both.textContent='Load for both';mine.textContent='Load private';
 input.closest('.row').nextElementSibling.textContent='Paste a link and you both hear it. Tap the disc to pause or play.';
-el('embedArea').innerHTML='<span id="ytStatus" role="status">No track yet</span><div id="eq"><i></i><i></i><i></i><i></i><i></i></div>';
+el('embedArea').innerHTML='<span id="ytStatus" role="status">No track yet</span><div id="eq"><i></i><i></i><i></i><i></i><i></i></div><label id="volume">Volume <input type="range" min="0" max="100"></label>';
+const vol=el('volume').querySelector('input');try{vol.value=localStorage.getItem('ytVol')??70;}catch{vol.value=70;}
+vol.oninput=()=>{player?.setVolume(+vol.value);try{localStorage.setItem('ytVol',vol.value);}catch{}};
 const host=document.createElement('div');host.id='ytHidden';host.innerHTML='<div id="ytPlayer"></div>';document.body.append(host);
 let player,mode='off',music=null,offset=0,rev=-1,video=null,want=false;
 const status=t=>el('ytStatus').textContent=t;
 const idOf=v=>(v.trim().match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|embed|live)\/|^)([\w-]{11})(?![\w-])/)||[])[1];
 const pos=()=>music?Math.max(0,music.pos+(music.playing?(Date.now()+offset-music.at)/1000:0)):0;
 const ready=new Promise(done=>{window.onYouTubeIframeAPIReady=()=>{const p=new YT.Player('ytPlayer',{width:200,height:200,playerVars:{playsinline:1},events:{
- onReady:()=>{player=p;done();},
+ onReady:()=>{player=p;p.setVolume(+vol.value);done();},
  onStateChange:e=>{const on=e.data===1;bar.classList.toggle('playing',on);if(on)status(mode==='shared'?'Listening together':'Listening privately');},
  onAutoplayBlocked:()=>status('Tap the screen to enable sound'),
  onError:()=>status('This video cannot play. Try another link.')}});};
