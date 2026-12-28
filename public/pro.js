@@ -4,7 +4,7 @@ const make=(tag,cls,text='')=>{const e=document.createElement(tag);e.className=c
 const board=$('proBoard'),arena=$('arena'),cube=$('myCube'),scr=$('arenaScramble');
 const box=make('div','proScramble');$('arenaPad').after(box);
 const times=new Map();let code='',seen='',myTurn=false,mine=null;
-const fmt=ms=>{const s=ms/1000;return s<60?s.toFixed(2):Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0');};
+const fmt=ms=>{if(ms>=3600000)return 'DNF';const s=ms/1000;return s<60?s.toFixed(2):Math.floor(s/60)+':'+(s%60).toFixed(2).padStart(5,'0');};
 const median=a=>{if(!a?.length)return '—';const v=Object.values(a).sort((x,y)=>x-y),n=v.length;return fmt((v[(n-1)>>1]+v[n>>1])/2);};
 function side(p,i,r){
  const d=make('div','side'+(i?' right':'')+(!r.event&&!r.finished&&r.players[r.turn]?.id===p?.id?' turn':''));
@@ -37,6 +37,28 @@ function bolts(c){const w=c.width=innerWidth,h=c.height=innerHeight,g=c.getConte
   if(t<2.4){const y=h*Math.min(1,(t-1.7)/.35);bolt(w/2,0,w/2,y,160,4);}
   if(t>2.1){const reach=Math.min(1,(t-2.1)/.3);for(const s of [-1,1])for(let i=0;i<4;i++)bolt(w/2,h-8,w/2+s*reach*w*(.5-i*.06),h-10-i*h*.14*reach,140,3-i*.5);}
  })(t0);}
+/* +2 / DNF: confirm your time before it is sent (auto OK after 3 s) */
+const bar2=make('div','penalty');bar2.hidden=true;$('arenaPad').after(bar2);
+const send=socket.emit.bind(socket);let timer=null,sent=false;
+function cancel(){clearInterval(timer);if(timer)window.lobbyBusy=false;timer=null;bar2.hidden=true;}
+socket.emit=(ev,data,...rest)=>{
+ if(ev!=='result'||room?.mode!=='pro'||!myTurn||timer)return send(ev,data,...rest);
+ window.lobbyBusy=true;let left=3;const code=room.code;
+ const submit=ms=>{const same=room?.code===code&&room.round===data.round;cancel();if(same)send('result',{round:data.round,ms:Math.min(ms,3600000)});};
+ const label=make('span','');const tick=()=>label.textContent=`${fmt(data.ms)} · auto OK in ${left}`;tick();
+ bar2.replaceChildren(label,...[['OK',data.ms],['+2',data.ms+2000],['DNF',3600000]].map(([t,ms])=>{const x=make('button','',t);x.type='button';x.onclick=()=>submit(ms);return x;}));
+ bar2.hidden=false;timer=setInterval(()=>{if(--left<=0)submit(data.ms);else tick();},1000);
+ return socket;
+};
+/* Lock the waiting player's timer */
+new MutationObserver(()=>{if(myTurn&&!sent&&document.body.classList.contains('proMode')&&!['0.00',''].includes($('arenaClock').textContent)){sent=true;send('solving');}}).observe($('arenaClock'),{childList:true});
+let other='';
+socket.on('solving',()=>{$('arenaPad').dataset.lock=`🔒 ${other} is solving…`;});
+socket.on('room',r=>{const pad=$('arenaPad');other=r.players.find(p=>p.id!==socket.id)?.name||'Opponent';
+ const locked=r.mode==='pro'&&r.players.length===2&&!r.event&&!r.finished&&!myTurn;
+ if(!myTurn){sent=false;cancel();}
+ if(locked)pad.dataset.lock=`🔒 Locked · ${other}'s turn`;else delete pad.dataset.lock;
+});
 function sword(name){
  const o=make('div','perfect');
  o.innerHTML=`<svg class="sword" viewBox="0 0 120 420"><defs><linearGradient id="blade" x1="0" x2="1"><stop stop-color="#7dd3fc"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#818cf8"/></linearGradient></defs><path d="M60 0L82 55V300H38V55Z" fill="url(#blade)"/><path d="M60 25V295" stroke="#60a5fa" stroke-width="4"/><path d="M5 290Q60 325 115 290L108 322Q60 345 12 322Z" fill="#fbbf24"/><rect x="48" y="325" width="24" height="65" rx="6" fill="#4c1d95"/><circle cx="60" cy="402" r="16" fill="#fbbf24"/></svg><canvas class="bolts"></canvas><div class="slam"></div><h1>PERFECT ROUND</h1><p></p>`;

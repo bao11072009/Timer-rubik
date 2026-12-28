@@ -5,7 +5,7 @@ function scramble(){let a=[],last=-1;while(a.length<20){let i=crypto.randomInt(6
 function snap(r){return {code:r.code,round:r.round,scramble:r.scramble,host:r.host,players:[...r.players.values()],finished:r.finished,winner:r.winner,event:r.event,mode:r.mode,target:r.target,set:r.set,turn:r.turn,track:r.track,music:r.music||null,serverNow:Date.now()};}
 function publish(r){io.to(r.code).emit('room',snap(r));}
 function advance(r){r.round++;r.scramble=scramble();const w=r.event?[...r.players.keys()].indexOf(r.event.winner):-1;r.turn=r.starter=w>=0?w:(r.starter||0);r.event=null;for(const p of r.players.values())p.ms=null;publish(r);}
-function schedule(r){clearTimeout(r.timer);r.timer=setTimeout(()=>{if(rooms.get(r.code)===r&&r.event&&!r.finished&&r.players.size===2)advance(r);},4500);}
+function schedule(r){clearTimeout(r.timer);r.timer=setTimeout(()=>{if(rooms.get(r.code)===r&&r.event&&!r.finished&&r.players.size===2)advance(r);},r.event.perfect?4500:1200);}
 function leave(s){let r=rooms.get(s.data.room);if(!r)return;r.players.delete(s.id);s.leave(r.code);s.data.room=null;clearTimeout(r.timer);if(!r.players.size){rooms.delete(r.code);return;}r.music=null;r.track=null;r.host=r.players.keys().next().value;r.finished=false;r.winner=null;r.event=null;r.round=1;r.set=1;r.turn=r.starter=0;r.scramble=scramble();for(const p of r.players.values()){p.ms=null;p.elo=100;p.points=0;p.sets=0;}publish(r);}
 io.on('connection',s=>{
  s.on('join',({code,name,mode,target}={},ack)=>{if(typeof ack!=='function')return;name=String(name||'').trim().slice(0,20);if(!name)return ack({error:'Enter your player name'});code=String(code||'').trim().toUpperCase();let r;
@@ -13,6 +13,7 @@ io.on('connection',s=>{
  else{do{code=String(crypto.randomInt(10000)).padStart(4,'0');}while(rooms.has(code));r={code,round:1,scramble:scramble(),players:new Map(),host:s.id,finished:false,winner:null,event:null,mode:mode==='pro'?'pro':'solo',target:Number(target)===5?5:3,set:1,turn:0,track:null,music:null,musicRev:0};rooms.set(code,r);}
  leave(s);s.join(code);s.data.room=code;r.players.set(s.id,{id:s.id,name,ms:null,elo:100,points:0,sets:0});ack({ok:true,code});publish(r);
  });
+ s.on('solving',()=>{if(s.data.room)s.to(s.data.room).emit('solving');});
  s.on('leave',()=>leave(s));s.on('disconnect',()=>leave(s));
  s.on('result',({round,ms}={})=>{let r=rooms.get(s.data.room),p=r?.players.get(s.id);if(!p||r.finished||r.event||r.players.size!==2||round!==r.round||p.ms!==null||!Number.isFinite(ms)||ms<0||ms>3600000)return;
  if(r.mode==='pro'&&r.turn!==[...r.players.keys()].indexOf(s.id))return;

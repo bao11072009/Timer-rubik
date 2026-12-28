@@ -38,3 +38,8 @@
 .who{font-size:15px}.sets{font-size:16px;padding:0 4px}.pts{min-width:32px;font-size:23px}
 .caption{font-size:13px;padding:4px 10px}
 #settings label{display:flex;align-items:center;gap:6px}
+.proMode .penalty{order:2;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0;animation:drop .25s both}
+.proMode .penalty[hidden],.penalty[hidden]{display:none}
+.penalty button{min-width:70px;font-size:18px}
+#arenaPad{position:relative}
+#arenaPad[data-lock]::after{content:attr(data-lock);position:absolute;inset:0;display:grid;place-items:center;border-radius:18px;background:#070813e6;font-size:clamp(18px,3vw,28px);font-weight:700;cursor:not-allowed}
